@@ -5,6 +5,7 @@ set -e
 TEX="$HOME/Library/TinyTeX"
 
 if [ ! -d "$TEX" ]; then
+  mkdir -p "$HOME/Library"
   tmp=$(mktemp -d)
   curl -fsSL "https://tinytex.yihui.org/install-bin-unix.sh" -o "$tmp/install.sh"
   # The empty first argument matters: the installer treats $1 as a folder.

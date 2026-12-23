@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")/.."
 npm run typecheck
 npm run build
-npx electron-builder --mac dir --arm64 --publish never
+case $(uname -m) in arm64) ARCH=--arm64 ;; *) ARCH=--x64 ;; esac
+npx electron-builder --mac dir $ARCH --publish never
 if pgrep -xq ResuMy; then
   echo "ResuMy is open. Quit it, then run this again."
   exit 1

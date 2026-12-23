@@ -7,11 +7,19 @@ A Mac app for tailoring one LaTeX resume to many jobs.
 
 ## Set up
 
+You need a Mac and [Node.js](https://nodejs.org) 22.12 or newer. It doesn't run on Windows or Linux. Then, in Terminal:
+
 ```sh
+git clone https://github.com/m3ayush/ResuMy.git
+cd ResuMy
 npm install
-./scripts/setup-latex.sh   # LaTeX, once, about 600 MB in ~/Library/TinyTeX
+./scripts/setup-latex.sh   # LaTeX, once: about 600 MB in ~/Library/TinyTeX, 5 to 10 minutes
 npm run install-app        # build and copy to /Applications; run again after changing the code
 ```
+
+Open ResuMy, click **Edit base**, and replace the sample with your own resume. It has to compile with pdfLaTeX, Overleaf's usual setting. The **Skills** and **Match** tabs work best with the sample's layout, which is the popular "Jake's Resume" template: `\textbf{Heading}{: skill, skill}` lines and `\resumeItem{...}` bullets.
+
+If a LaTeX package is missing, the app shows the command that installs it.
 
 ## Match a job description
 
