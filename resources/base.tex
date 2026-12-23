@@ -1,0 +1,261 @@
+%-------------------------
+% Resume in Latex
+% Author : Jake Gutierrez
+% Based off of: https://github.com/sb2nov/resume
+% License : MIT
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\usepackage{fontawesome5}
+\usepackage{multicol}
+\setlength{\multicolsep}{-3.0pt}
+\setlength{\columnsep}{-1pt}
+\input{glyphtounicode}
+
+
+%----------FONT OPTIONS----------
+
+% sans-serif
+\usepackage[sfdefault]{roboto}
+
+% \usepackage[sfdefault]{FiraSans}
+% \usepackage[sfdefault]{noto-sans}
+% \usepackage[default]{sourcesanspro}
+
+% serif
+% \usepackage{CormorantGaramond}
+% \usepackage{charter}
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.6in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1.19in}
+\addtolength{\topmargin}{-.7in}
+\addtolength{\textheight}{1.4in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large\bfseries
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Ensure that generate pdf is machine readable/ATS parsable
+\pdfgentounicode=1
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\classesList}[4]{
+    \item\small{
+        {#1 #2 #3 #4 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{1.0\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & \textbf{\small #2} \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{1.001\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & \textbf{\small #2}\\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemi{$\vcenter{\hbox{\tiny$\bullet$}}$}
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.0in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+
+%----------HEADING----------
+% \begin{tabular*}{\textwidth}{l@{\extracolsep{\fill}}r}
+%   \textbf{\href{http://sourabhbajaj.com/}{\Large Sourabh Bajaj}} & Email : \href{mailto:sourabh@sourabhbajaj.com}{sourabh@sourabhbajaj.com}\\
+%   \href{http://sourabhbajaj.com/}{http://www.sourabhbajaj.com} & Mobile : +1-123-456-7890 \\
+% \end{tabular*}
+
+\begin{center}
+    {\Huge \bfseries Alex Sample} \\[6pt]
+
+    \small
+    \raisebox{-0.1\height}\faPhone\ +1 555 010 0199 \hspace{12pt}
+    \href{mailto:alex.sample@example.com}
+    {\raisebox{-0.2\height}\faEnvelope\ \underline{alex.sample@example.com}}
+    \hspace{12pt}
+    \href{https://www.linkedin.com/in/your-profile}
+    {\raisebox{-0.2\height}\faLinkedin\ \underline{linkedin.com/in/your-profile}}
+
+    \\[4pt]
+
+    \small
+    \href{https://github.com/your-username}
+    {\raisebox{-0.2\height}\faGithub\ \underline{github.com/your-username}}
+    \hspace{20pt}
+    \href{https://portfolio.example.com/}
+    {\raisebox{-0.2\height}\faGlobe\ \underline{portfolio.example.com}}
+
+    \vspace{-8pt}
+\end{center}
+
+%-----------EDUCATION-----------
+\section{Education}
+  \resumeSubHeadingListStart
+
+    \resumeSubheading
+      {B.Tech in Computer Science and Engineering (Software Engineering)}
+      {2023 -- 2027}
+      {Example Institute of Science and Technology, Sample City}
+      {CGPA: 9.00/10}
+
+    \resumeSubheading
+      {Senior Secondary Education (CBSE)}
+      {2022 -- 2023}
+      {Example School, Sample City}
+      {Percentage: 90\%}
+
+    \resumeSubheading
+      {Secondary Education (CBSE)}
+      {2020 -- 2021}
+      {Example School, Sample City}
+      {Percentage: 91\%}
+
+  \resumeSubHeadingListEnd
+\vspace{-13pt}
+%-----------TECHNICAL SKILLS-----------
+\section{Technical Skills}
+\begin{itemize}[leftmargin=0.15in, label={}]
+\small{\item{
+\textbf{Programming Languages}{: C, C++, Python, JavaScript, TypeScript} \\
+\textbf{Frameworks \& Technologies}{: React, Next.js, Tailwind CSS, Node.js, Express.js, REST APIs, Firebase, MongoDB, SQL} \\
+\textbf{AI/LLM}{: Generative AI, RAG, Vector Embeddings, Semantic Search, Prompt Engineering, LLM APIs} \\
+\textbf{Core CS}{: Data Structures \& Algorithms, Object-Oriented Programming, Database Management Systems, Operating Systems, Computer Networks} \\
+\textbf{Developer Tools}{: Git, GitHub, VS Code, Cursor, Vercel, Jira, Agile, CI/CD}
+}}
+\end{itemize}
+\vspace{-13pt}
+
+%-----------PROJECTS-----------
+\section{Projects}
+    \vspace{-5pt}
+    \resumeSubHeadingListStart
+
+      \resumeProjectHeading
+{\textbf{\href{https://example.com/travel}{TravelBoard \faExternalLink*}} $|$ \emph{Next.js, TypeScript, Firebase, MapLibre GL, Gemini API}}
+{Jul. 2026 -- Present}
+\resumeItemListStart
+    \resumeItem{Built a community-driven visual travel platform covering 100+ sample destinations, enabling travellers to publish multi-photo, postcard-style experiences across cafés, food, stays, sights, and travel tips.}
+    \resumeItem{Engineered real-time social and discovery features, including interactive maps, location feeds, profiles, comments, likes, trip logs, saved posts, and shareable travel cards.}
+    \resumeItem{Developed an AI travel-assistance layer using Gemini, semantic retrieval, TF-IDF fallback, streaming chat, itinerary generation, and cited place digests to deliver community-grounded recommendations.}
+\resumeItemListEnd
+
+      \vspace{-16pt}
+
+      \resumeProjectHeading
+{\textbf{\href{https://example.com/policy}{PolicyDesk \faExternalLink*}} $|$ \emph{React, Node.js, Express.js, MongoDB, Firebase, RAG}}
+{Feb. 2026 -- Present}
+\resumeItemListStart
+    \resumeItem{Built an AI-powered insurance platform spanning 20 policy categories, enabling personalized recommendations, policy-PDF storage, reimbursement claim submission, and audit-history tracking.}
+    \resumeItem{Engineered a secure full-stack application with modular REST APIs, Firebase Authentication/Admin, protected workflows, document validation, and persistent audit logging.}
+  \resumeItem{Developed a RAG-based policy chatbot and reimbursement-audit pipeline to extract document data, validate 10 claim-document categories, identify missing requirements, and generate claim-readiness scores.}
+\resumeItemListEnd
+
+      \vspace{-16pt}
+
+      \resumeProjectHeading
+{\textbf{\href{https://example.com/records}{Agreement Records System \faExternalLink*}} $|$ \emph{React, Node.js, Express.js, MongoDB, Firebase}}
+{Jan. 2026 -- Present}
+\resumeItemListStart
+    \resumeItem{Developed an institutional platform for Example Institute of Science and Technology to digitize the end-to-end lifecycle of 100+ institutional agreements, including document tracking, approvals, renewals, and partnership records.}
+   \resumeItem{Automated renewal alerts, approval workflows, and real-time document monitoring to improve verification and reduce duplicate records.}
+\resumeItemListEnd
+
+    \resumeSubHeadingListEnd
+\vspace{-13pt}
+
+
+
+\section{Achievements}
+\begin{itemize}[leftmargin=0.15in]
+    \item Awarded \textbf{Performance-Based Scholarship} for academic excellence (Second Year), Example Department, Example Institute.
+\item \textbf{Special Mention (Top 5/100 Teams)} -- \textit{Example Hackathon (2026)}, inter-college \textbf{Ideathon \& Hackathon}, Example College.
+\end{itemize}
+\vspace{-13pt}
+%
+
+%-----------CERTIFICATIONS-----------
+\section{Certifications}
+\begin{itemize}[leftmargin=0.15in, label={}]
+    \small{
+    \item         \textbf{Example AI Certification} \hfill \textbf{Apr. 2026}
+        \item \textbf{Example Cloud Certification} \hfill \textbf{Apr. 2026}
+     \item \textbf{DBMS -- Fundamentals and Advanced Concepts, Example Academy} 
+        \hfill \textbf{Mar. 2025}
+    }
+\end{itemize}
+\vspace{-13pt}
+
+%-----------EXPERIENCE-----------
+\section{Experience}
+  \resumeSubHeadingListStart
+
+    \resumeSubheading
+      {Example Power Company}{Jun. 2024 -- Jul. 2024}
+      {Internship Trainee}{Sample City}
+      \resumeItemListStart
+        \resumeItem{Gained exposure to large-scale power and mining operations, including dragline workflows and coal extraction.}
+\resumeItem{Studied Unity-based operator training simulators and real-time monitoring systems for industrial safety.}
+      \resumeItemListEnd
+
+  \resumeSubHeadingListEnd
+\vspace{-13pt}
+
+\end{document}
