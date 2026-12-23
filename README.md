@@ -25,6 +25,8 @@ If a LaTeX package is missing, the app shows the command that installs it.
 
 The **Match** tab compares a job description (PDF, Word, image or pasted text) with your resume, using [Claude Code](https://claude.com/claude-code) on your Mac and your own Claude plan. Install it and sign in once by running `claude` in Terminal. Everything else works without it.
 
+It finds skills the job names, and skills it only describes: "connect to a customer's systems" can suggest API Integration. For those it quotes the job's words and, if there is any, the proof in your resume.
+
 Files are read on your Mac by macOS itself, including scanned pages. It sends the job description's text and the resume's sections, never the heading with your phone and email. Claude only suggests: `src/shared/match.ts` drops anything the resume doesn't back up, and nothing changes until you click Add.
 
 ## Skill headings

@@ -112,8 +112,10 @@ export function MatchPanel(props: {
   const of = (g: SkillMatch['group']) => result?.skills.filter((s) => s.group === g) ?? []
   const body = plainText(visibleBody(tex) ?? '')
   const total = result?.skills.length ?? 0
-  const present = result?.skills.filter((s) => hasSkill(body, s.name)).length ?? 0
+  const named = result?.skills.filter((s) => !s.jobQuote) ?? []
+  const present = named.filter((s) => hasSkill(body, s.name)).length
   const open = of('supported').filter((s) => !isListed(tex, s.name))
+  const described = of('described').filter((s) => !skipped.includes(s.name))
   const unknown = of('unknown').filter((s) => !skipped.includes(s.name))
   const act = (work: Promise<void>) => void work.catch((e: unknown) => setError(errorText(e)))
 
@@ -135,7 +137,8 @@ export function MatchPanel(props: {
     const added = isListed(tex, s.name)
     return (
       <li key={s.name} className={props.trialId === `match-${s.name}` ? 'on' : ''}>
-        <div className="row spread"><b>{s.name}</b><span className={added ? 'done' : 'quiet'}>{added ? '✓ Added' : s.must ? 'Required' : 'Nice to have'}</span></div>
+        <div className="row spread"><b>{s.name}</b><span className={added ? 'done' : 'quiet'}>{added ? '✓ Added' : s.jobQuote ? 'Described' : s.must ? 'Required' : 'Nice to have'}</span></div>
+        {s.jobQuote && !added && <span className="quiet">The job says: “{s.jobQuote}”</span>}
         {s.evidence && !added && <span className="quiet">Your resume says: “{s.evidence}”</span>}
         {!added && labels.length > 0 && (
           <label className="field">Add to
@@ -181,7 +184,7 @@ export function MatchPanel(props: {
         <textarea aria-label="Job description text" rows={result ? 5 : 10} value={jd} placeholder="Or paste the job description" readOnly={busy === 'reading'} onChange={(e) => { setScanned(false); update({ jd: e.target.value }) }} />
       </label>
       {busy
-        ? <div className="row"><span className="grow quiet" role="status">{busy === 'reading' ? 'Reading the file…' : 'Comparing with your resume. This can take up to a minute.'}</span><button onClick={cancel}>Cancel</button></div>
+        ? <div className="row"><span className="grow quiet" role="status">{busy === 'reading' ? 'Reading the file…' : 'Comparing with your resume. This usually takes about a minute.'}</span><button onClick={cancel}>Cancel</button></div>
         : <button className={`wide ${!result || jd !== resultFor ? 'primary' : ''}`} disabled={!jd.trim()} onClick={() => void find()}>{result ? 'Check again' : 'Find what to add'}</button>}
       <p className="quiet">Uses your Claude plan. Sends the job description and your resume’s sections, not the heading with your phone and email.</p>
       {scanned && <p className="quiet">This text was read from a picture. Check it for mistakes, then use {result ? 'Check again' : 'Find what to add'} if you fix any.</p>}
@@ -190,7 +193,7 @@ export function MatchPanel(props: {
       {props.pages > 1 && <div className="verdict warn row spread"><b>Now {props.pages} pages</b><button onClick={props.onShowFit}>See Fit</button></div>}
 
       {result && total === 0 && <p>No specific skills were found in this job description.</p>}
-      {result && total > 0 && <p className="verdict good"><b>{present} of {total}</b> skills in this job are on your resume.</p>}
+      {named.length > 0 && <p className="verdict good"><b>{present} of {named.length}</b> skills named in this job are on your resume.</p>}
       {result && total > 0 && groups && <button className="wide" onClick={props.onEditHeadings}>Edit skill headings</button>}
       {result && total > 0 && labels.length === 0 && <p className="quiet">Your skills section isn’t in the usual “Label: skill, skill” form, so skills can’t be added for you. Copy them instead.</p>}
 
@@ -200,6 +203,13 @@ export function MatchPanel(props: {
           <p className="quiet">Your resume mentions these, but your skills section doesn’t list them.</p>
           <ul className="fixes">{of('supported').map((s) => skill(s, 'Add'))}</ul>
           {open.length > 1 && labels.length > 0 && <button className="wide" onClick={addAll}>Add all {open.length}</button>}
+        </>
+      )}
+      {described.length > 0 && (
+        <>
+          <h3>The job describes these</h3>
+          <p className="quiet">The job asks for these in other words, and your resume shows similar work. Check that both quotes fit before you add one.</p>
+          <ul className="fixes">{described.map((s) => skill(s, 'Add', () => update({ skipped: [...skipped, s.name] })))}</ul>
         </>
       )}
       {unknown.length > 0 && (
