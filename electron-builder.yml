@@ -1,0 +1,11 @@
+appId: local.resumy
+productName: ResuMy
+electronLanguages: [en]
+files: [out/**, package.json, '!node_modules/**']
+extraResources: [{ from: resources/base.tex, to: base.tex }]
+mac:
+  target: dir
+  icon: build/icon.png
+  category: public.app-category.productivity
+  identity: '-'
+  hardenedRuntime: false
