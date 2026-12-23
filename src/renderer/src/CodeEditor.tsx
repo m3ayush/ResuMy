@@ -2,7 +2,7 @@ import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/
 import { stex } from '@codemirror/legacy-modes/mode/stex'
 import { setDiagnostics } from '@codemirror/lint'
 import { EditorSelection, EditorState } from '@codemirror/state'
-import { indentWithTab } from '@codemirror/commands'
+import { indentWithTab, isolateHistory } from '@codemirror/commands'
 import { EditorView, keymap } from '@codemirror/view'
 import { tags as t } from '@lezer/highlight'
 import { basicSetup } from 'codemirror'
@@ -92,7 +92,8 @@ export function CodeEditor(props: { ref: Ref<CodeHandle>; initial: string; issue
       while (a < now.length && a < next.length && now[a] === next[a]) a++
       let b = 0
       while (b < now.length - a && b < next.length - a && now[now.length - 1 - b] === next[next.length - 1 - b]) b++
-      v.dispatch({ changes: { from: a, to: now.length - b, insert: next.slice(a, next.length - b) } })
+      // Its own undo step, even when it comes right after another edit.
+      v.dispatch({ changes: { from: a, to: now.length - b, insert: next.slice(a, next.length - b) }, annotations: isolateHistory.of('full') })
     },
     goTo(line) {
       const v = view.current!
