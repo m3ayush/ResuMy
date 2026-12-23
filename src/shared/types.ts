@@ -59,6 +59,11 @@ export interface MatchData {
   skills: SkillMatch[]
   bullets: BulletMatch[]
 }
+export interface JobFile {
+  text: string
+  /** Recognised from a picture, so it may contain small mistakes. */
+  scanned: boolean
+}
 export interface SavedMatch {
   jd: string
   /** The job description the results are for. */
@@ -89,6 +94,9 @@ export interface Api {
   reveal(path: string): Promise<void>
   /** Null when cancelled. */
   match(jd: string, tex: string): Promise<MatchData | null>
+  /** Null when cancelled. */
+  readJobFile(name: string, bytes: Uint8Array): Promise<JobFile | null>
+  /** Stops reading a file or matching. */
   cancelMatch(): Promise<void>
   readMatch(id: string): Promise<SavedMatch | null>
   saveMatch(id: string, saved: SavedMatch): Promise<void>

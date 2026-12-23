@@ -7,11 +7,12 @@ import { fileBase } from '../shared/texSettings'
 import { cancelFit, fitToOnePage } from './fit'
 import { type Compiler, findTexBin } from './latex/compile'
 import type { Matcher } from './match'
+import type { JobReader } from './readJob'
 import type { Storage } from './storage'
 
 type Handlers = { [K in Exclude<keyof Api, 'onFlush'>]: Api[K] }
 
-export function registerIpc(storage: Storage, compiler: Compiler, matcher: Matcher, win: () => BrowserWindow | null): void {
+export function registerIpc(storage: Storage, compiler: Compiler, matcher: Matcher, reader: JobReader, win: () => BrowserWindow | null): void {
   const ask = async (message: string, detail: string, button: string): Promise<boolean> => {
     const options = { type: 'question' as const, message, detail, buttons: [button, 'Cancel'], defaultId: 0, cancelId: 1 }
     const w = win()
@@ -85,7 +86,8 @@ export function registerIpc(storage: Storage, compiler: Compiler, matcher: Match
       return path
     },
     match: (jd, tex) => matcher.match(jd, tex),
-    cancelMatch: async () => matcher.cancel(),
+    readJobFile: (name, bytes) => reader.read(name, bytes),
+    cancelMatch: async () => { reader.cancel(); matcher.cancel() },
     readMatch: (id) => storage.readMatch(id),
     saveMatch: (id, saved) => storage.saveMatch(id, saved),
     reveal: async (path) => {

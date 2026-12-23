@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { registerIpc } from './ipc'
 import { Compiler } from './latex/compile'
 import { Matcher } from './match'
+import { JobReader } from './readJob'
 import { Storage } from './storage'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -75,8 +76,9 @@ else {
     await storage.init()
     const work = mkdtempSync(join(tmpdir(), 'resumy-'))
     const matcher = new Matcher(join(work, 'claude'))
-    app.on('will-quit', () => { matcher.cancel(); rmSync(work, { recursive: true, force: true }) })
-    registerIpc(storage, new Compiler(work), matcher, () => win)
+    const reader = new JobReader(join(work, 'job'))
+    app.on('will-quit', () => { matcher.cancel(); reader.cancel(); rmSync(work, { recursive: true, force: true }) })
+    registerIpc(storage, new Compiler(work), matcher, reader, () => win)
     createWindow()
   }).catch((e: unknown) => {
     dialog.showErrorBox('ResuMy could not start', String(e))

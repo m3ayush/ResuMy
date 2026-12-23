@@ -157,6 +157,10 @@ dialog input { font-weight: 400; }
 .fixes li > *, .fixes b { min-width: 0; overflow-wrap: anywhere; }
 .was { color: var(--quiet); }
 .done { color: var(--good); font-weight: 600; white-space: nowrap; }
+.upload { display: grid; gap: 2px; justify-items: center; padding: 20px 12px; border: 1.5px dashed var(--quiet); border-radius: 8px; white-space: normal; }
+.upload.small { padding: 9px 12px; }
+.upload span { color: var(--quiet); font-size: 12px; }
+.dropping .upload { border-color: var(--accent); background: var(--tint); }
 .jd { display: grid; gap: 6px; }
 .jd textarea { resize: vertical; min-height: 80px; background: var(--field); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 9px; user-select: text; }
 .versions li { display: flex; justify-content: space-between; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { type DragEvent, useEffect, useRef, useState } from 'react'
 import { addSkill, hasSkill, isListed, plainText, readSkillLines, replaceBullet, visibleBody } from '../../shared/skills'
 import type { BulletMatch, FitSuggestion, SavedMatch, SkillMatch } from '../../shared/types'
 import { errorText } from './util'
@@ -18,12 +18,16 @@ export function MatchPanel(props: {
 }) {
   const { id, tex } = props
   const [saved, setSaved] = useState<SavedMatch | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<'' | 'reading' | 'matching'>('')
+  const [scanned, setScanned] = useState(false)
+  const [over, setOver] = useState(false)
   const [error, setError] = useState('')
   const [lines, setLines] = useState<Record<string, string>>({})
   const latest = useRef<SavedMatch | null>(null)
   const dirty = useRef(false)
   const live = useRef(true)
+  const run = useRef(0)
+  const picker = useRef<HTMLInputElement>(null)
 
   const store = async () => {
     if (!dirty.current || !latest.current) return
@@ -49,21 +53,41 @@ export function MatchPanel(props: {
     return () => clearTimeout(t)
   }, [saved])
 
-  const find = async () => {
-    const jd = latest.current?.jd ?? ''
-    setBusy(true)
+  /** Compares what's in the box, or first fills the box from a file. */
+  const find = async (file?: File) => {
+    const mine = ++run.current
+    const going = () => live.current && mine === run.current
+    setBusy(file ? 'reading' : 'matching')
     setError('')
     try {
+      if (file) {
+        const got = await window.api.readJobFile(file.name, new Uint8Array(await file.arrayBuffer()))
+        if (!going() || !got) return
+        update({ jd: got.text })
+        setScanned(got.scanned)
+        setBusy('matching')
+      }
+      const jd = latest.current?.jd ?? ''
       const result = await window.api.match(jd, tex)
-      if (!live.current || !result) return
+      if (!going() || !result) return
       setLines({})
       update({ result, resultFor: jd, skipped: [] })
       await store()
     } catch (e) {
-      if (live.current) setError(errorText(e))
+      if (going()) setError(errorText(e))
     } finally {
-      if (live.current) setBusy(false)
+      if (going()) setBusy('')
     }
+  }
+  const cancel = () => { run.current++; void window.api.cancelMatch(); setBusy('') }
+  const drop = (e: DragEvent) => {
+    if (!e.dataTransfer.types.includes('Files')) return
+    e.preventDefault()
+    setOver(false)
+    const files = [...e.dataTransfer.files]
+    if (busy) return
+    if (files.length === 1) void find(files[0])
+    else setError('Drop one file at a time.')
   }
 
   if (!saved) return <div className="panel-body" hidden={props.hidden} />
@@ -123,14 +147,21 @@ export function MatchPanel(props: {
   }
 
   return (
-    <div className="panel-body" hidden={props.hidden}>
-      <label className="jd"><b>Job description</b>
-        <textarea rows={result ? 5 : 12} value={jd} placeholder="Paste the whole job description" onChange={(e) => update({ jd: e.target.value })} />
+    <div className={`panel-body ${over ? 'dropping' : ''}`} hidden={props.hidden} onDrop={drop} onDragLeave={() => setOver(false)}
+      onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); setOver(true) } }}>
+      <input ref={picker} type="file" hidden aria-label="Job description file" accept=".pdf,.docx,.doc,.rtf,.txt,.md,.png,.jpg,.jpeg,.heic"
+        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void find(f) }} />
+      <button className={`upload ${result ? 'small' : ''}`} disabled={!!busy} onClick={() => picker.current?.click()}>
+        <b>Upload job description</b><span>PDF, Word or image. You can also drop it here.</span>
+      </button>
+      <label className="jd"><b>Text</b>
+        <textarea aria-label="Job description text" rows={result ? 5 : 10} value={jd} placeholder="Or paste the job description" readOnly={busy === 'reading'} onChange={(e) => { setScanned(false); update({ jd: e.target.value }) }} />
       </label>
       {busy
-        ? <div className="row"><span className="grow quiet" role="status">Comparing with your resume. This can take up to a minute.</span><button onClick={() => { void window.api.cancelMatch(); setBusy(false) }}>Cancel</button></div>
+        ? <div className="row"><span className="grow quiet" role="status">{busy === 'reading' ? 'Reading the file…' : 'Comparing with your resume. This can take up to a minute.'}</span><button onClick={cancel}>Cancel</button></div>
         : <button className={`wide ${!result || jd !== resultFor ? 'primary' : ''}`} disabled={!jd.trim()} onClick={() => void find()}>{result ? 'Check again' : 'Find what to add'}</button>}
       <p className="quiet">Uses your Claude plan. Sends the job description and your resume’s sections, not the heading with your phone and email.</p>
+      {scanned && <p className="quiet">This text was read from a picture. Check it for mistakes, then use {result ? 'Check again' : 'Find what to add'} if you fix any.</p>}
       {error && <p className="notice bad" role="alert">{error}</p>}
       {result && jd !== resultFor && !busy && <p className="quiet">These results are for the previous job description.</p>}
       {props.pages > 1 && <div className="verdict warn row spread"><b>Now {props.pages} pages</b><button onClick={props.onShowFit}>See Fit</button></div>}
