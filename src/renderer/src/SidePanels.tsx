@@ -4,7 +4,7 @@ import { type PageText } from './pdf'
 import { errorText, when } from './util'
 
 const KIND: Record<Version['kind'], string> = {
-  download: 'Downloaded', restore: 'Before a restore', manual: 'Saved by you', replaced: 'Previous base'
+  download: 'Downloaded', restore: 'Before a restore', manual: 'Saved by you', replaced: 'Previous base', match: 'Before job description changes'
 }
 
 export function VersionsPanel(props: { id: string; tex: string; refresh: number; onRestore(tex: string): void }) {

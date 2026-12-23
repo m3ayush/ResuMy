@@ -13,6 +13,12 @@ npm install
 npm run install-app        # build and copy to /Applications; run again after changing the code
 ```
 
+## Match a job description
+
+The **Match** tab compares a pasted job description with your resume, using [Claude Code](https://claude.com/claude-code) on your Mac and your own Claude plan. Install it and sign in once by running `claude` in Terminal. Everything else works without it.
+
+It sends the job description and the resume's sections, never the heading with your phone and email. Claude only suggests: `src/shared/match.ts` drops anything the resume doesn't back up, and nothing changes until you click Add.
+
 ## Develop
 
 ```sh
@@ -28,4 +34,4 @@ npm run typecheck
 | `src/renderer` | The interface |
 | `resources/base.tex` | A sample resume, used as the base the first time the app opens. Replace it in the app with **Edit base** |
 
-`RESUMY_HOME` and `RESUMY_DOWNLOADS` point the app at other folders, for testing.
+`RESUMY_HOME` and `RESUMY_DOWNLOADS` point the app at other folders, and `RESUMY_CLAUDE` at another `claude` program, for testing.

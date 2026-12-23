@@ -6,13 +6,14 @@ import { FitPanel } from './FitPanel'
 import { NameDialog } from './Home'
 import { LayoutPanel } from './LayoutPanel'
 import { findLine } from '../../shared/findText'
+import { MatchPanel } from './MatchPanel'
 import { loadPdf, type PageText, readText, runsOff } from './pdf'
 import { PdfPreview } from './PdfPreview'
 import { AtsPanel, VersionsPanel } from './SidePanels'
 import { errorText, titleOf } from './util'
 
-type Tab = 'layout' | 'fit' | 'versions' | 'ats'
-const TABS: [Tab, string][] = [['layout', 'Layout'], ['fit', 'Fit'], ['versions', 'Versions'], ['ats', 'ATS check']]
+type Tab = 'layout' | 'match' | 'fit' | 'versions' | 'ats'
+const TABS: [Tab, string][] = [['layout', 'Layout'], ['match', 'Match'], ['fit', 'Fit'], ['versions', 'Versions'], ['ats', 'ATS check']]
 interface Shown { doc: PDFDocumentProxy; pages: PageText[]; tex: string }
 
 export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): void }) {
@@ -41,6 +42,7 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
   const texRef = useRef(tex)
   const savedRef = useRef(saved)
   const run = useRef(0)
+  const versioned = useRef(false)
 
   const flush = useCallback(async () => {
     const now = texRef.current
@@ -71,7 +73,7 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
         const pages = await readText(doc)
         if (mine !== run.current) return
         setShown((before) => {
-          if (pages.length > 1 && (before?.pages.length ?? 1) === 1) setTab('fit')
+          if (pages.length > 1 && (before?.pages.length ?? 1) === 1) setTab((t) => (t === 'match' ? t : 'fit'))
           return { doc, pages, tex: source }
         })
       }
@@ -114,6 +116,15 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
 
   const changed = (next: string) => { texRef.current = next; setTex(next); setTrial(null) }
   const apply = (next: string) => code.current?.replace(next)
+  /** The resume as it was before any job description change is kept once per visit. */
+  const applyMatch = async (next: string) => {
+    if (!versioned.current) {
+      await window.api.saveVersion(id, texRef.current, 'match')
+      versioned.current = true
+      setVersionsKey((k) => k + 1)
+    }
+    apply(next)
+  }
   const leave = async () => { if (await flush()) onBack() }
 
   const tryFix = async (fix: FitSuggestion | null) => {
@@ -222,7 +233,7 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
               <div className="notice trial">
                 <span>{trial.doc ? 'Previewing' : 'Preparing'}: <b>{trial.fix.title}</b></span>
                 <button onClick={() => setTrial(null)}>Cancel</button>
-                <button className="primary" onClick={() => apply(trial.fix.tex)}>Apply</button>
+                <button className="primary" onClick={() => void act(async () => { await (trial.fix.id.startsWith('match-') ? applyMatch(trial.fix.tex) : apply(trial.fix.tex)); return null })}>Apply</button>
               </div>
             )}
             <PdfPreview doc={trial?.doc ?? shown?.doc ?? null} zoom={zoom} onScale={setScale} onPick={(p, x, y) => void pick(p, x, y)} />
@@ -230,9 +241,13 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
         </div>
         <aside className={`side ${tab ? '' : 'closed'}`}>
           <div className="tabs" role="tablist">
-            {TABS.map(([t, label]) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(tab === t ? null : t)}>{label}</button>)}
+            {TABS.filter(([t]) => !isBase || t !== 'match').map(([t, label]) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(tab === t ? null : t)}>{label}</button>)}
           </div>
           {tab === 'layout' && <LayoutPanel tex={tex} isBase={isBase} onApply={apply} />}
+          {!isBase && (
+            <MatchPanel id={id} tex={tex} pages={pageCount} hidden={tab !== 'match'} trialId={trial?.fix.id ?? null}
+              onTry={(s) => void tryFix(s)} onApply={applyMatch} onShowFit={() => setTab('fit')} />
+          )}
           {tab === 'fit' && (
             <FitPanel tex={tex} compiledTex={shown?.tex ?? ''} pages={shown?.pages ?? []} trialId={trial?.fix.id ?? null}
               onTry={(s) => void tryFix(s)} onApply={apply} onGoTo={(t) => { const line = findLine(tex, `${t.before.split(' ').slice(-4).join(' ')} ${t.spill}`); if (line) code.current?.goTo(line) }} />
