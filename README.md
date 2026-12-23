@@ -19,6 +19,10 @@ The **Match** tab compares a job description (PDF, Word, image or pasted text) w
 
 Files are read on your Mac by macOS itself, including scanned pages. It sends the job description's text and the resume's sections, never the heading with your phone and email. Claude only suggests: `src/shared/match.ts` drops anything the resume doesn't back up, and nothing changes until you click Add.
 
+## Skill headings
+
+The **Skills** tab adds, renames, reorders and removes headings in the skills section, and moves skills between them. It needs lines written as `\textbf{Heading}{: skill, skill}`.
+
 ## Develop
 
 ```sh

@@ -9,11 +9,12 @@ import { findLine } from '../../shared/findText'
 import { MatchPanel } from './MatchPanel'
 import { loadPdf, type PageText, readText, runsOff } from './pdf'
 import { PdfPreview } from './PdfPreview'
+import { SkillsPanel } from './SkillsPanel'
 import { AtsPanel, VersionsPanel } from './SidePanels'
 import { errorText, titleOf } from './util'
 
-type Tab = 'layout' | 'match' | 'fit' | 'versions' | 'ats'
-const TABS: [Tab, string][] = [['layout', 'Layout'], ['match', 'Match'], ['fit', 'Fit'], ['versions', 'Versions'], ['ats', 'ATS check']]
+type Tab = 'layout' | 'skills' | 'match' | 'fit' | 'versions' | 'ats'
+const TABS: [Tab, string][] = [['layout', 'Layout'], ['skills', 'Skills'], ['match', 'Match'], ['fit', 'Fit'], ['versions', 'Versions'], ['ats', 'ATS']]
 interface Shown { doc: PDFDocumentProxy; pages: PageText[]; tex: string }
 
 export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): void }) {
@@ -73,7 +74,7 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
         const pages = await readText(doc)
         if (mine !== run.current) return
         setShown((before) => {
-          if (pages.length > 1 && (before?.pages.length ?? 1) === 1) setTab((t) => (t === 'match' ? t : 'fit'))
+          if (pages.length > 1 && (before?.pages.length ?? 1) === 1) setTab((t) => (t === 'match' || t === 'skills' ? t : 'fit'))
           return { doc, pages, tex: source }
         })
       }
@@ -243,6 +244,7 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
           <div className="tabs" role="tablist">
             {TABS.filter(([t]) => !isBase || t !== 'match').map(([t, label]) => <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(tab === t ? null : t)}>{label}</button>)}
           </div>
+          {tab === 'skills' && <SkillsPanel tex={tex} pages={pageCount} onApply={apply} onShowFit={() => setTab('fit')} />}
           {tab === 'layout' && <LayoutPanel tex={tex} isBase={isBase} onApply={apply} />}
           {!isBase && (
             <MatchPanel id={id} tex={tex} pages={pageCount} hidden={tab !== 'match'} trialId={trial?.fix.id ?? null}

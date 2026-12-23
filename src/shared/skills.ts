@@ -134,3 +134,116 @@ export function replaceBullet(tex: string, before: string, after: string): strin
   const span = bulletSpans(tex).find((b) => tex.slice(b.from, b.to) === before)
   return span ? tex.slice(0, span.from) + after + tex.slice(span.to) : null
 }
+
+export interface SkillGroup {
+  label: string
+  /** Source of each skill. */
+  items: string[]
+  /** Exact source of an unchanged line. */
+  raw?: string
+}
+interface Block { groups: SkillGroup[]; from: number; to: number; gap: string }
+
+function splitItems(source: string): string[] {
+  const items: string[] = []
+  let depth = 0
+  let start = 0
+  for (let i = 0; i <= source.length; i++) {
+    const c = source[i]
+    if (c === '\\') i++
+    else if (c === '{' || c === '(') depth++
+    else if (c === '}' || c === ')') depth--
+    else if (c === undefined || (c === ',' && depth <= 0)) {
+      const item = source.slice(start, i).trim()
+      if (item) items.push(item)
+      start = i + 1
+    }
+  }
+  return items
+}
+
+/** The headings as one editable block, or null if something else sits between them. */
+function readBlock(tex: string): Block | null {
+  const lines = readSkillLines(tex)
+  if (lines.length === 0) return null
+  const spans = lines.map((l) => {
+    // The line runs from its \textbf to its closing brace.
+    let from = l.end
+    do from = tex.lastIndexOf('\\textbf{', from - 1)
+    while (from >= 0 && !/^\\textbf\{(?:\\.|[^{}\\])*\}\s*\{\s*:/.test(tex.slice(from, l.end)))
+    return { from, to: l.end + 1 }
+  })
+  if (spans.some((s) => s.from < 0)) return null
+  const gaps = spans.slice(1).map((s, i) => tex.slice(spans[i].to, s.from))
+  if (!gaps.every((g) => /^\s*\\\\(?:\[[^\]]*\])?\s*$/.test(g))) return null
+  const groups = spans.map((s, i) => {
+    const raw = tex.slice(s.from, s.to)
+    const head = /^\\textbf\{(?:\\.|[^{}\\])*\}\s*\{\s*:/.exec(raw)![0]
+    return { label: lines[i].label, items: splitItems(raw.slice(head.length, -1)), raw }
+  })
+  if (groups.some((g) => /(?<!\\)%/.test(g.raw))) return null
+  return { groups, from: spans[0].from, to: spans.at(-1)!.to, gap: gaps[0] ?? ' \\\\\n' }
+}
+
+export const readSkillGroups = (tex: string): SkillGroup[] | null => readBlock(tex)?.groups ?? null
+
+/** Null if the headings can't be edited safely, or none would be left. */
+export function writeSkillGroups(tex: string, groups: SkillGroup[]): string | null {
+  const block = readBlock(tex)
+  if (!block || groups.length === 0) return null
+  const text = groups.map((g) => g.raw ?? `\\textbf{${escapeTex(g.label)}}{: ${g.items.join(', ')}}`).join(block.gap)
+  return tex.slice(0, block.from) + text + tex.slice(block.to)
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+/** Why a heading can't be used, or null if it can. */
+export function headingProblem(groups: SkillGroup[], label: string, current?: string): string | null {
+  const name = label.trim()
+  if (!name) return 'Give the heading a name.'
+  if (name.length > 40) return 'Keep the heading under 40 characters.'
+  if (/[\\{}~^:]/.test(name)) return 'Use only letters, numbers and simple punctuation, without a colon.'
+  if (groups.some((g) => g.label !== current && same(g.label, name))) return 'You already have that heading.'
+  return null
+}
+
+export const renameGroup = (groups: SkillGroup[], at: number, label: string): SkillGroup[] =>
+  groups.map((g, i) => (i === at && g.label !== label.trim() ? { label: label.trim(), items: g.items } : g))
+
+export function swapGroups(groups: SkillGroup[], a: number, b: number): SkillGroup[] {
+  const next = [...groups]
+  ;[next[a], next[b]] = [next[b], next[a]]
+  return next
+}
+
+/** Takes the picked skills ("group:item") out and, if a heading is given, adds them there. A new heading goes after the first one they came from. */
+export function moveItems(groups: SkillGroup[], picked: Set<string>, to: string | null): SkillGroup[] {
+  const taken: string[] = []
+  let first = -1
+  const next = groups.map((g, i) => {
+    // Skills already under the chosen heading stay where they are.
+    if (to !== null && same(g.label, to)) return g
+    const items = g.items.filter((item, n) => {
+      if (!picked.has(`${i}:${n}`)) return true
+      taken.push(item)
+      if (first < 0) first = i
+      return false
+    })
+    return items.length === g.items.length ? g : { label: g.label, items }
+  })
+  if (to === null || taken.length === 0) return next
+  const target = next.findIndex((g) => same(g.label, to))
+  if (target >= 0) next[target] = { label: next[target].label, items: [...next[target].items, ...taken] }
+  else next.splice(first + 1, 0, { label: to.trim(), items: taken })
+  return next
+}
+
+/** Adds the skill under a heading, creating the heading at the end if it isn't there. */
+export function addSkillUnder(tex: string, heading: string, skill: string): string | null {
+  if (isListed(tex, skill)) return tex
+  const existing = readSkillLines(tex).find((l) => same(l.label, heading))
+  if (existing) return addSkill(tex, existing.label, skill)
+  const groups = readSkillGroups(tex)
+  if (!groups || headingProblem(groups, heading)) return null
+  return writeSkillGroups(tex, [...groups, { label: heading.trim(), items: [escapeTex(skill)] }])
+}
