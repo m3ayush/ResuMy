@@ -248,7 +248,7 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
           {tab === 'layout' && <LayoutPanel tex={tex} isBase={isBase} onApply={apply} />}
           {!isBase && (
             <MatchPanel id={id} tex={tex} pages={pageCount} hidden={tab !== 'match'} trialId={trial?.fix.id ?? null}
-              onTry={(s) => void tryFix(s)} onApply={applyMatch} onShowFit={() => setTab('fit')} />
+              onTry={(s) => void tryFix(s)} onApply={applyMatch} onShowFit={() => setTab('fit')} onEditHeadings={() => setTab('skills')} />
           )}
           {tab === 'fit' && (
             <FitPanel tex={tex} compiledTex={shown?.tex ?? ''} pages={shown?.pages ?? []} trialId={trial?.fix.id ?? null}

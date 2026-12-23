@@ -1,8 +1,9 @@
 import { type DragEvent, useEffect, useRef, useState } from 'react'
-import { addSkill, hasSkill, isListed, plainText, readSkillLines, replaceBullet, visibleBody } from '../../shared/skills'
+import { addSkillUnder, hasSkill, headingProblem, isListed, plainText, readSkillGroups, readSkillLines, replaceBullet, visibleBody } from '../../shared/skills'
 import type { BulletMatch, FitSuggestion, SavedMatch, SkillMatch } from '../../shared/types'
 import { errorText } from './util'
 
+const NEW = '\0new'
 const EMPTY: SavedMatch = { jd: '', resultFor: '', result: null, skipped: [] }
 
 /** One side of a rewording, with every word the other side lacks marked. */
@@ -14,7 +15,7 @@ function Changed({ before, after, gone }: { before: string; after: string; gone?
 
 export function MatchPanel(props: {
   id: string; tex: string; pages: number; hidden: boolean; trialId: string | null
-  onTry(s: FitSuggestion | null): void; onApply(tex: string): Promise<void>; onShowFit(): void
+  onTry(s: FitSuggestion | null): void; onApply(tex: string): Promise<void>; onShowFit(): void; onEditHeadings(): void
 }) {
   const { id, tex } = props
   const [saved, setSaved] = useState<SavedMatch | null>(null)
@@ -23,6 +24,8 @@ export function MatchPanel(props: {
   const [over, setOver] = useState(false)
   const [error, setError] = useState('')
   const [lines, setLines] = useState<Record<string, string>>({})
+  /** Headings typed by the user, by skill. */
+  const [typed, setTyped] = useState<Record<string, string>>({})
   const latest = useRef<SavedMatch | null>(null)
   const dirty = useRef(false)
   const live = useRef(true)
@@ -71,6 +74,7 @@ export function MatchPanel(props: {
       const result = await window.api.match(jd, tex)
       if (!going() || !result) return
       setLines({})
+      setTyped({})
       update({ result, resultFor: jd, skipped: [] })
       await store()
     } catch (e) {
@@ -93,7 +97,18 @@ export function MatchPanel(props: {
   if (!saved) return <div className="panel-body" hidden={props.hidden} />
   const { jd, result, resultFor, skipped } = saved
   const labels = readSkillLines(tex).map((l) => l.label)
-  const lineOf = (s: SkillMatch) => [lines[s.name], s.line].find((l) => l && labels.includes(l)) ?? labels.at(-1) ?? ''
+  const groups = readSkillGroups(tex)
+  const known = (l?: string) => l && labels.find((x) => x.toLowerCase() === l.trim().toLowerCase())
+  // New headings on offer: Claude's suggestions, while they don't exist yet.
+  const offered = groups ? [...new Set(result?.skills.flatMap((s) => (s.heading && !known(s.heading) ? [s.heading] : [])))] : []
+  const lineOf = (s: SkillMatch): string => {
+    const chosen = lines[s.name]
+    if (chosen === NEW && groups) return NEW
+    if (chosen && (known(chosen) || offered.includes(chosen))) return known(chosen) || chosen
+    if (s.heading && (known(s.heading) || offered.includes(s.heading))) return known(s.heading) || s.heading
+    return known(s.line) || labels.at(-1) || ''
+  }
+  const headingOf = (s: SkillMatch) => (lineOf(s) === NEW ? (typed[s.name] ?? '') : lineOf(s))
   const of = (g: SkillMatch['group']) => result?.skills.filter((s) => s.group === g) ?? []
   const body = plainText(visibleBody(tex) ?? '')
   const total = result?.skills.length ?? 0
@@ -103,7 +118,7 @@ export function MatchPanel(props: {
   const act = (work: Promise<void>) => void work.catch((e: unknown) => setError(errorText(e)))
 
   const addAll = () => {
-    const next = open.reduce((t, s) => addSkill(t, lineOf(s), s.name) ?? t, tex)
+    const next = open.reduce((t, s) => addSkillUnder(t, headingOf(s), s.name) ?? t, tex)
     act(props.onApply(next))
   }
   const buttons = (key: string, title: string, next: string | null, add: string, skip?: () => void) => {
@@ -124,10 +139,18 @@ export function MatchPanel(props: {
         {s.evidence && !added && <span className="quiet">Your resume says: “{s.evidence}”</span>}
         {!added && labels.length > 0 && (
           <label className="field">Add to
-            <select value={lineOf(s)} onChange={(e) => setLines({ ...lines, [s.name]: e.target.value })}>{labels.map((l) => <option key={l}>{l}</option>)}</select>
+            <select value={lineOf(s)} onChange={(e) => setLines({ ...lines, [s.name]: e.target.value })}>
+              {labels.map((l) => <option key={l} value={l}>{l}</option>)}
+              {offered.map((h) => <option key={h} value={h}>New: {h}</option>)}
+              {groups && <option value={NEW}>New heading…</option>}
+            </select>
           </label>
         )}
-        {!added && labels.length > 0 && buttons(s.name, `Add ${s.name}`, addSkill(tex, lineOf(s), s.name), add, skip)}
+        {!added && lineOf(s) === NEW && (
+          <input autoFocus aria-label={`New heading for ${s.name}`} placeholder="Name the heading, e.g. Cloud & DevOps" value={typed[s.name] ?? ''} onChange={(e) => setTyped({ ...typed, [s.name]: e.target.value })} />
+        )}
+        {!added && lineOf(s) === NEW && typed[s.name]?.trim() && !known(typed[s.name]) && headingProblem(groups!, typed[s.name]) && <span className="quiet">{headingProblem(groups!, typed[s.name])}</span>}
+        {!added && labels.length > 0 && buttons(s.name, `Add ${s.name}`, addSkillUnder(tex, headingOf(s), s.name), add, skip)}
         {!added && labels.length === 0 && <div className="row"><button onClick={() => act(navigator.clipboard.writeText(s.name))}>Copy</button></div>}
       </li>
     )
@@ -168,6 +191,7 @@ export function MatchPanel(props: {
 
       {result && total === 0 && <p>No specific skills were found in this job description.</p>}
       {result && total > 0 && <p className="verdict good"><b>{present} of {total}</b> skills in this job are on your resume.</p>}
+      {result && total > 0 && groups && <button className="wide" onClick={props.onEditHeadings}>Edit skill headings</button>}
       {result && total > 0 && labels.length === 0 && <p className="quiet">Your skills section isn’t in the usual “Label: skill, skill” form, so skills can’t be added for you. Copy them instead.</p>}
 
       {of('supported').length > 0 && (

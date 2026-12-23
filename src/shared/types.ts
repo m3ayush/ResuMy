@@ -49,6 +49,8 @@ export interface SkillMatch {
   evidence: string
   /** Label of the skills line it belongs on. */
   line: string
+  /** Name for a new heading when none of the existing ones fits, or empty. */
+  heading?: string
 }
 export interface BulletMatch {
   before: string

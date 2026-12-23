@@ -20,6 +20,7 @@ skills: every concrete skill the job asks for: languages, frameworks, tools, pla
 - must: true if required, false if it is preferred or a bonus.
 - evidence: a short exact quote from the resume that shows this skill, or "" if there is none. Never stretch.
 - line: the resume's skills line where it would belong. Always choose the closest one, also for skills the resume lacks: Java goes with programming languages, Spring Boot with frameworks.
+- newHeading: usually "". Only if the skill clearly belongs under none of the skills lines, a short heading for it, 1 to 3 words, such as "Cloud & DevOps" or "Testing". Use the same heading for related skills, prefer one that two or more skills share, and use at most two in total.
 
 bullets: up to 5 numbered resume bullets worth rewording so they use the job description's own terms.
 - Only reword what the bullet already says. Never add a tool, number, result, scale or duty that is not in it.
@@ -35,7 +36,7 @@ const schema = (labels: string[]) => JSON.stringify({
   type: 'object',
   properties: {
     isJob: { type: 'boolean' },
-    skills: items({ name: text, must: { type: 'boolean' }, evidence: text, line: labels.length ? { type: 'string', enum: labels } : text }),
+    skills: items({ name: text, must: { type: 'boolean' }, evidence: text, line: labels.length ? { type: 'string', enum: labels } : text, newHeading: text }),
     bullets: items({ number: { type: 'integer' }, text, reason: text })
   },
   required: ['isJob', 'skills', 'bullets'],

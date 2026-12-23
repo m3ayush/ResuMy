@@ -1,6 +1,6 @@
 /** Checks what Claude suggests against the resume and the job description. Anything that can't be backed up is dropped. */
 import type { BulletMatch, MatchData, SkillMatch } from './types'
-import { escapeTex, hasSkill, isListed, plainText, readBullets, readSkillLines, visibleBody } from './skills'
+import { escapeTex, hasSkill, headingProblem, isListed, plainText, readBullets, readSkillGroups, readSkillLines, visibleBody } from './skills'
 
 const NAME = /^[\p{L}\p{N}.][\p{L}\p{N} .+#&/()'’-]{0,39}$/u
 const NUMBER_WORDS = /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|fifty|dozens?|hundreds?|thousands?|millions?|billions?|double[ds]?|tripled?)\b/gi
@@ -54,6 +54,8 @@ export function checkReply(reply: unknown, jd: string, tex: string): MatchData {
   const body = plainText(source)
   const labels = readSkillLines(tex).map((l) => l.label)
 
+  const groups = readSkillGroups(tex)
+  const fresh = new Map<string, number>()
   const skills: SkillMatch[] = []
   for (const s of list(reply.skills)) {
     const name = String(s.name ?? '').replace(/\s+/g, ' ').trim()
@@ -61,14 +63,24 @@ export function checkReply(reply: unknown, jd: string, tex: string): MatchData {
     if (!hasSkill(jd, name) || skills.some((x) => hasSkill(x.name, name) && hasSkill(name, x.name))) continue
     const quote = String(s.evidence ?? '').replace(/\s+/g, ' ').trim()
     const real = quote.length > 2 && quote.length < 200 && loose(body).includes(loose(quote))
+    let heading = String(s.newHeading ?? '').replace(/\s+/g, ' ').trim()
+    if (!heading || !groups || !NAME.test(heading) || headingProblem(groups, heading)) heading = ''
+    else {
+      heading = [...fresh.keys()].find((h) => h.toLowerCase() === heading.toLowerCase()) ?? heading
+      fresh.set(heading, (fresh.get(heading) ?? 0) + 1)
+    }
     skills.push({
       name,
       must: s.must === true,
       group: isListed(tex, name) ? 'have' : hasSkill(body, name) ? (labels.length ? 'supported' : 'have') : 'unknown',
       evidence: real ? quote : '',
-      line: labels.find((l) => l === s.line) ?? labels.at(-1) ?? ''
+      line: labels.find((l) => l === s.line) ?? labels.at(-1) ?? '',
+      heading
     })
   }
+  // A new line costs space, so suggest at most two headings, each shared by two or more skills.
+  const worth = [...fresh].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([h]) => h)
+  for (const s of skills) if (!worth.includes(s.heading!)) s.heading = ''
   skills.sort((a, b) => Number(b.must) - Number(a.must))
 
   const originals = readBullets(tex)
