@@ -178,7 +178,12 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
     bar.onpointermove = (m) => { value = Math.min(75, Math.max(25, ((m.clientX - box.left) / box.width) * 100)); setSplit(value) }
     bar.onpointerup = () => { bar.onpointermove = null; bar.onpointerup = null; localStorage.setItem('split', String(value)) }
   }
-  const zoomBy = (f: number) => setZoom(Math.min(4, Math.max(0.3, scale * f)))
+  /** To the next multiple of 5%, since fitting to the width gives odd numbers like 98%. */
+  const zoomStep = (up: boolean) => {
+    const now = Math.round(scale * 100)
+    const next = up ? Math.floor(now / 5) * 5 + 5 : Math.ceil(now / 5) * 5 - 5
+    setZoom(Math.min(400, Math.max(30, next)) / 100)
+  }
   const errors = issues.filter((i) => i.severity === 'error').length
   const pageCount = shown?.pages.length ?? 0
 
@@ -218,9 +223,9 @@ export function Editor({ opened, onBack }: { opened: OpenedResume; onBack(): voi
               {issues.length > 0 && <button className={`pill ${errors ? 'bad' : ''}`} aria-expanded={logOpen} onClick={() => setLogOpen(!logOpen)}>{issues.length} issue{issues.length === 1 ? '' : 's'}</button>}
               <span className="grow" />
               {pageCount > 0 && <button className={`pill ${pageCount > 1 || runsOff(shown!.pages) ? 'warn' : ''}`} onClick={() => setTab('fit')}>{pageCount} page{pageCount === 1 ? '' : 's'}</button>}
-              <button aria-label="Zoom out" onClick={() => zoomBy(1 / 1.15)}>−</button>
+              <button aria-label="Zoom out" onClick={() => zoomStep(false)}>−</button>
               <button onClick={() => setZoom('fit')} title="Fit to width">{Math.round(scale * 100)}%</button>
-              <button aria-label="Zoom in" onClick={() => zoomBy(1.15)}>+</button>
+              <button aria-label="Zoom in" onClick={() => zoomStep(true)}>+</button>
             </div>
             {failed && <div className="notice bad" role="alert">{errors ? 'This code can’t be turned into a PDF yet.' : 'No PDF was made.'}{shown && ' Showing the last version that worked.'}</div>}
             {(logOpen || errors > 0) && issues.length > 0 && (
