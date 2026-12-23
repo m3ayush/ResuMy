@@ -43,8 +43,13 @@ export interface OpenedResume {
 export interface SkillMatch {
   name: string
   must: boolean
-  /** have: in the skills section. supported: elsewhere in the resume. unknown: not in the resume. */
-  group: 'have' | 'supported' | 'unknown'
+  /**
+   * have: in the skills section. supported: named elsewhere in the resume. unknown: not in the resume.
+   * described: the job describes it without naming it, and the resume shows it.
+   */
+  group: 'have' | 'supported' | 'described' | 'unknown'
+  /** Only for skills the job describes without naming: the words in the job description that ask for it. */
+  jobQuote?: string
   /** A quote that really is in the resume, or empty. */
   evidence: string
   /** Label of the skills line it belongs on. */

@@ -13,6 +13,9 @@ const loose = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}+#]+/gu, ' ').
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
 const list = (v: unknown) => (Array.isArray(v) ? v.filter(isObject).slice(0, 60) : [])
 
+/** True if the words, at least two of them, really appear in the text one after another. */
+const isQuote = (quote: string, text: string) => quote.length < 250 && loose(quote).includes(' ') && ` ${loose(text)} `.includes(` ${loose(quote)} `)
+
 function balanced(s: string): boolean {
   let depth = 0
   for (const m of s.matchAll(/\\.|[{}]/gs)) {
@@ -57,12 +60,17 @@ export function checkReply(reply: unknown, jd: string, tex: string): MatchData {
   const groups = readSkillGroups(tex)
   const fresh = new Map<string, number>()
   const skills: SkillMatch[] = []
-  for (const s of list(reply.skills)) {
+  // Named skills come first, so a described one can only add to them.
+  for (const [s, described] of [...list(reply.skills).map((x) => [x, false] as const), ...list(reply.described).map((x) => [x, true] as const)]) {
     const name = String(s.name ?? '').replace(/\s+/g, ' ').trim()
     if (!NAME.test(name) || /\b(?:years?|yrs?)\b/i.test(name) || name.split(' ').length > 5) continue
-    if (!hasSkill(jd, name) || skills.some((x) => hasSkill(x.name, name) && hasSkill(name, x.name))) continue
+    const asked = String(s.jobQuote ?? '').replace(/\s+/g, ' ').trim()
+    // The job has to name the skill, or contain the very words said to describe it.
+    if (described ? !isQuote(asked, jd) || isListed(tex, name) : !hasSkill(jd, name)) continue
+    if (skills.some((x) => hasSkill(x.name, name) && hasSkill(name, x.name))) continue
     const quote = String(s.evidence ?? '').replace(/\s+/g, ' ').trim()
-    const real = quote.length > 2 && quote.length < 200 && loose(body).includes(loose(quote))
+    const real = described ? isQuote(quote, body) : quote.length > 2 && quote.length < 200 && loose(body).includes(loose(quote))
+    const shown = hasSkill(body, name)
     let heading = String(s.newHeading ?? '').replace(/\s+/g, ' ').trim()
     if (!heading || !groups || !NAME.test(heading) || headingProblem(groups, heading)) heading = ''
     else {
@@ -71,8 +79,9 @@ export function checkReply(reply: unknown, jd: string, tex: string): MatchData {
     }
     skills.push({
       name,
-      must: s.must === true,
-      group: isListed(tex, name) ? 'have' : hasSkill(body, name) ? (labels.length ? 'supported' : 'have') : 'unknown',
+      must: !described && s.must === true,
+      group: described ? (real || shown ? 'described' : 'unknown') : isListed(tex, name) ? 'have' : shown ? (labels.length ? 'supported' : 'have') : 'unknown',
+      ...(described && { jobQuote: asked }),
       evidence: real ? quote : '',
       line: labels.find((l) => l === s.line) ?? labels.at(-1) ?? '',
       heading
