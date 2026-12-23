@@ -38,6 +38,10 @@ describe('settings', () => {
   })
   it('names downloads', () => {
     expect(ownerName(base)).toBe('Alex Sample')
+    expect(ownerName('\\begin{document}{\\LARGE \\textbf{Priya Example}}\\\\ x')).toBe('Priya Example')
+    expect(ownerName('\\begin{document}\\textbf{\\Huge \\scshape Jake Ryan} \\\\')).toBe('Jake Ryan')
+    expect(ownerName('\\name{Ada}{Sample}\n\\begin{document}% {\\Huge No}\nx')).toBe('Ada Sample')
+    expect(ownerName('\\begin{document}x')).toBe('Resume')
     expect(fileBase(base, 'Google / India', 'SDE-1')).toBe('Alex_Sample_Google_India_SDE_1')
     expect(fileBase(base, '../../etc', '')).toBe('Alex_Sample_etc')
   })
@@ -82,6 +86,12 @@ describe('log', () => {
     const got = parseLog(log)
     expect(got.map((x) => x.line)).toEqual([12, 137])
     expect(got[0].message).toContain('\\textbff')
+  })
+  it('says how to fix a missing package or a XeLaTeX template', () => {
+    expect(parseLog("./main.tex:2: LaTeX Error: File `tikzducks.sty' not found.\n")[0].message).toMatch(/tlmgr install tikzducks$/)
+    const xe = parseLog('/x/fontspec.sty:45: Fatal Package fontspec Error: The fontspec package requires either XeTeX or\n(fontspec)                      LuaTeX.\n')
+    expect(xe).toHaveLength(1)
+    expect(xe[0].message).toContain('XeLaTeX')
   })
   it('warns about an unescaped percent sign only', () => {
     expect(lint(base)).toEqual([])

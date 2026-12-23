@@ -1,5 +1,7 @@
 import type { TexIssue } from '../../shared/types'
 
+const STOPPED = 'LaTeX stopped early. Fix the first error above, or check that \\end{document} is still there.'
+
 /** Turns pdfLaTeX's log into short messages a non-LaTeX person can act on. */
 export function parseLog(log: string): TexIssue[] {
   const issues: TexIssue[] = []
@@ -14,9 +16,13 @@ export function parseLog(log: string): TexIssue[] {
       issues.push({ severity: 'error', line: at ? Number(at[1]) : null, raw: text.slice(2), message: explain(text.slice(2), '') })
     }
   })
+  if (/requires either XeTeX or|cannot-use-pdftex/.test(log)) {
+    issues.length = 0
+    issues.push({ severity: 'error', line: null, raw: 'needs xelatex', message: 'This template is made for XeLaTeX (it uses the fontspec package). ResuMy uses pdfLaTeX, so remove fontspec and its font commands, or start from the sample resume.' })
+  }
   const seen = new Set<string>()
   return issues.filter((x) => {
-    const key = `${x.line}|${x.raw}`
+    const key = STOPPED === x.message ? STOPPED : `${x.line}|${x.raw}`
     return seen.has(key) ? false : (seen.add(key), true)
   })
 }
@@ -32,14 +38,18 @@ function explain(raw: string, after: string): string {
   if (/Missing \$ inserted/.test(raw)) return 'A special character needs a backslash. Write \\_ for an underscore, or \\^{} for a caret.'
   if (/Misplaced alignment tab/.test(raw)) return 'Write \\& instead of & in normal text.'
   if (/macro parameter character/.test(raw)) return 'Write \\# instead of # in normal text.'
-  if (/File `([^']+)' not found/.test(raw)) return `The LaTeX file ${/`([^']+)'/.exec(raw)![1]} isn't installed on this Mac.`
+  if (/File `([^']+)' not found/.test(raw)) {
+    const file = /`([^']+)'/.exec(raw)![1]
+    const name = /^([\w-]+)\.sty$/.exec(file)?.[1]
+    return `The LaTeX file ${file} isn't installed on this Mac.${name ? ` To add it, open Terminal and run: ~/Library/TinyTeX/bin/*/tlmgr install ${name}` : ''}`
+  }
   if (/Extra \}|Too many \}/.test(raw)) return 'There is a closing brace } with no matching opening brace {.'
   if (/Runaway argument|Paragraph ended before|File ended while|Missing \} inserted/.test(raw)) return 'An opening brace { is never closed. Add the missing }.'
   const env = /\\begin\{([^}]+)\}.*ended by \\end\{([^}]+)\}/.exec(raw)
   if (env) return `A "${env[1]}" block is closed as "${env[2]}". Each \\begin needs a matching \\end.`
   if (/perhaps a missing \\item|missing \\item/.test(raw)) return 'Text inside a list has to start with \\item (or \\resumeItem).'
   if (/Unicode character/.test(raw)) return `The font can't show this character: ${/character (.*?) \(/.exec(raw)?.[1] ?? 'unknown'}. Replace it with plain text.`
-  if (/Emergency stop|no legal \\end|Fatal error/.test(raw)) return 'LaTeX stopped early. Fix the first error above, or check that \\end{document} is still there.'
+  if (/Emergency stop|no legal \\end|Fatal error/.test(raw)) return STOPPED
   return raw.replace(/^LaTeX Error: /, '')
 }
 

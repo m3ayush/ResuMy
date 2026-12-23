@@ -73,6 +73,7 @@ export function registerIpc(storage: Storage, compiler: Compiler, matcher: Match
     cancelFit: async () => cancelFit(compiler),
     download: async (id, tex) => {
       const res = await compiler.compile('download', tex)
+      if (res.status === 'no-latex') return { path: null, pages: 0, error: 'LaTeX isn’t installed. Run ./scripts/setup-latex.sh in the project folder, then reopen the app.' }
       if (!res.pdf) return { path: null, pages: 0, error: res.issues[0]?.message ?? 'The PDF could not be made.' }
       const from = join(compiler.dir('download'), 'main.pdf')
       const path = await saveNew(await named(id, tex), 'pdf', (to) => copyFile(from, to, constants.COPYFILE_EXCL))

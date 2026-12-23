@@ -148,8 +148,12 @@ function writeBlock(tex: string, s: Spacing): string {
 
 /** The name on the resume, used for download file names. */
 export function ownerName(tex: string): string {
-  const m = /\\Huge\s*(?:\\[a-zA-Z]+\s*)*([^{}\\\n]+)\}/.exec(tex)
-  return m?.[1].trim() || 'Resume'
+  // The name is the first large text in the body, or a \name command.
+  const code = tex.replace(/(?<!\\)%.*$/gm, '')
+  const body = code.slice(Math.max(0, code.indexOf('\\begin{document}')))
+  const large = /\\(?:Huge|huge|LARGE|Large)\b(?:[\s{]|\\[a-zA-Z]+)*([^{}\\\n]+)/.exec(body)?.[1]
+  const name = /\\name\s*\{([^{}\\]+)\}(?:\s*\{([^{}\\]+)\})?/.exec(code)
+  return large?.trim() || name?.slice(1).filter(Boolean).join(' ').trim() || 'Resume'
 }
 
 export function fileBase(tex: string, company: string, role: string): string {
