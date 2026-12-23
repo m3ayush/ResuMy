@@ -5,7 +5,7 @@ export interface ResumeMeta {
   createdAt: string
   updatedAt: string
 }
-export type VersionKind = 'download' | 'restore' | 'manual' | 'replaced'
+export type VersionKind = 'download' | 'restore' | 'manual' | 'replaced' | 'match'
 export interface Version {
   file: string
   at: number
@@ -40,6 +40,32 @@ export interface OpenedResume {
   meta: ResumeMeta
   tex: string
 }
+export interface SkillMatch {
+  name: string
+  must: boolean
+  /** have: in the skills section. supported: elsewhere in the resume. unknown: not in the resume. */
+  group: 'have' | 'supported' | 'unknown'
+  /** A quote that really is in the resume, or empty. */
+  evidence: string
+  /** Label of the skills line it belongs on. */
+  line: string
+}
+export interface BulletMatch {
+  before: string
+  after: string
+  reason: string
+}
+export interface MatchData {
+  skills: SkillMatch[]
+  bullets: BulletMatch[]
+}
+export interface SavedMatch {
+  jd: string
+  /** The job description the results are for. */
+  resultFor: string
+  result: MatchData | null
+  skipped: string[]
+}
 export interface Api {
   latexReady(): Promise<boolean>
   list(): Promise<ResumeMeta[]>
@@ -61,5 +87,10 @@ export interface Api {
   download(id: string, tex: string): Promise<{ path: string | null; pages: number; error?: string }>
   exportTex(id: string, tex: string): Promise<string | null>
   reveal(path: string): Promise<void>
+  /** Null when cancelled. */
+  match(jd: string, tex: string): Promise<MatchData | null>
+  cancelMatch(): Promise<void>
+  readMatch(id: string): Promise<SavedMatch | null>
+  saveMatch(id: string, saved: SavedMatch): Promise<void>
   onFlush(cb: () => Promise<void>): void
 }

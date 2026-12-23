@@ -2,9 +2,9 @@ import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { mkdir, readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { OpenedResume, ResumeMeta, Version, VersionKind } from '../shared/types'
+import type { OpenedResume, ResumeMeta, SavedMatch, Version, VersionKind } from '../shared/types'
 
-const KINDS: VersionKind[] = ['download', 'restore', 'manual', 'replaced']
+const KINDS: VersionKind[] = ['download', 'restore', 'manual', 'replaced', 'match']
 
 /** Resumes are plain folders on disk: main.tex, meta.json and versions/. */
 export class Storage {
@@ -101,6 +101,24 @@ export class Storage {
     await mkdir(dir, { recursive: true })
     const at = Math.max(Date.now(), (all[0]?.at ?? 0) + 1)
     await atomicWrite(join(dir, `${at}-${kind}.tex`), tex)
+  }
+
+  async readMatch(id: string): Promise<SavedMatch | null> {
+    const text = await readFile(join(this.dir(id), 'match.json'), 'utf8').catch(() => null)
+    if (text === null) return null
+    try {
+      const m = JSON.parse(text) as Partial<SavedMatch>
+      const result = m.result && Array.isArray(m.result.skills) && Array.isArray(m.result.bullets) ? m.result : null
+      return { jd: String(m.jd ?? ''), resultFor: String(m.resultFor ?? ''), result, skipped: Array.isArray(m.skipped) ? m.skipped.map(String) : [] }
+    } catch {
+      return null
+    }
+  }
+
+  async saveMatch(id: string, saved: SavedMatch): Promise<void> {
+    // The base isn't for one job, and a deleted resume must not come back.
+    if (id === 'base' || !existsSync(join(this.dir(id), 'main.tex'))) return
+    await atomicWrite(join(this.dir(id), 'match.json'), JSON.stringify(saved, null, 2) + '\n')
   }
 
   private writeMeta(meta: ResumeMeta): Promise<void> {

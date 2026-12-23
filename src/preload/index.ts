@@ -3,7 +3,8 @@ import type { Api } from '../shared/types'
 
 const names = [
   'latexReady', 'list', 'create', 'open', 'save', 'rename', 'duplicate', 'trash', 'setAsBase', 'baseTex', 'versions',
-  'readVersion', 'saveVersion', 'compile', 'locate', 'fit', 'cancelFit', 'download', 'exportTex', 'reveal'
+  'readVersion', 'saveVersion', 'compile', 'locate', 'fit', 'cancelFit', 'download', 'exportTex', 'reveal',
+  'match', 'cancelMatch', 'readMatch', 'saveMatch'
 ] as const satisfies readonly Exclude<keyof Api, 'onFlush'>[]
 
 const api: Record<string, unknown> = Object.fromEntries(

@@ -5,6 +5,7 @@ import { dirname, join, normalize, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { registerIpc } from './ipc'
 import { Compiler } from './latex/compile'
+import { Matcher } from './match'
 import { Storage } from './storage'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -73,8 +74,9 @@ else {
     const storage = new Storage(process.env.RESUMY_HOME || join(homedir(), 'ResuMy'), readFileSync(starter, 'utf8'))
     await storage.init()
     const work = mkdtempSync(join(tmpdir(), 'resumy-'))
-    app.on('will-quit', () => rmSync(work, { recursive: true, force: true }))
-    registerIpc(storage, new Compiler(work), () => win)
+    const matcher = new Matcher(join(work, 'claude'))
+    app.on('will-quit', () => { matcher.cancel(); rmSync(work, { recursive: true, force: true }) })
+    registerIpc(storage, new Compiler(work), matcher, () => win)
     createWindow()
   }).catch((e: unknown) => {
     dialog.showErrorBox('ResuMy could not start', String(e))
